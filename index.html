@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Retro Canyon Racer Shooter V3</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+  html,body{margin:0;width:100%;height:100%;min-height:100svh;overflow:hidden;background:#0b0a08;font-family:monospace;color:#fff;touch-action:none;overscroll-behavior:none}
+  body{position:fixed;inset:0}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#2c1b12,#080604)}
+  canvas{height:100dvh;height:100vh;max-width:100vw;aspect-ratio:9/16;background:#16110e;image-rendering:pixelated;box-shadow:0 0 30px #000;display:block}
+  #ui{position:fixed;inset:0;pointer-events:none;display:flex;justify-content:center;align-items:center}
+  #panel{position:relative;height:100dvh;height:100vh;aspect-ratio:9/16;max-width:100vw;overflow:hidden}
+  .btn{pointer-events:auto;position:absolute;border:2px solid rgba(255,210,70,.78);background:rgba(0,0,0,.46);color:#fff;border-radius:14px;font-weight:bold;text-shadow:0 2px #000;box-shadow:0 0 12px rgba(255,140,0,.25) inset;touch-action:none}
+  .btn:active,.menuBtn:active{transform:translateY(2px)}
+  #left,#right{bottom:calc(38px + env(safe-area-inset-bottom));width:78px;height:78px;font-size:34px}
+  #left{left:18px} #right{left:106px}
+  #fire{right:18px;bottom:calc(38px + env(safe-area-inset-bottom));width:105px;height:78px;font-size:20px;color:#ffe66b}
+  #pauseBtn{right:14px;top:calc(14px + env(safe-area-inset-top));width:54px;height:42px;font-size:21px}
+  #musicBtn{right:76px;top:calc(14px + env(safe-area-inset-top));width:72px;height:42px;font-size:12px;color:#9ff}
+  #mainBtn{left:14px;top:calc(14px + env(safe-area-inset-top));width:70px;height:42px;font-size:14px;color:#ffd35a}
+  .screen{pointer-events:auto;position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:linear-gradient(rgba(0,0,0,.74),rgba(0,0,0,.50));z-index:3;padding:16px}
+  .screen.on{display:flex}
+  #menuBox{width:86%;padding:22px;border:3px solid #ffcc42;border-radius:20px;background:rgba(18,9,3,.90);box-shadow:0 0 30px rgba(255,110,0,.35);text-align:center}
+  h1{margin:0 0 12px;font-size:30px;color:#ffdd54;line-height:1.05;text-shadow:3px 3px #7c1d00}
+  .menuBtn{display:block;width:100%;margin:10px 0;padding:13px;border:2px solid #ffcc42;border-radius:14px;background:#15110b;color:white;font-size:18px;font-weight:bold;touch-action:none}
+  .danger{border-color:#ff8f72;background:#2b100b;color:#ffceb8}
+  .small{font-size:13px;line-height:1.55;color:#ddd;word-break:keep-all}
+  #toast{position:absolute;left:50%;top:46%;transform:translateX(-50%);font-size:22px;font-weight:bold;color:#ffeb6b;text-shadow:3px 3px #000;display:none;z-index:2}
+  #testLog{position:absolute;left:8px;bottom:8px;font-size:9px;color:#9f9;background:#0008;display:none;max-width:95%;padding:4px}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="game" width="540" height="960"></canvas></div>
+<div id="ui"><div id="panel">
+  <button id="mainBtn" class="btn">메인</button>
+  <button id="musicBtn" class="btn">음악 ON</button>
+  <button id="pauseBtn" class="btn">Ⅱ</button>
+  <button id="left" class="btn">◀</button>
+  <button id="right" class="btn">▶</button>
+  <button id="fire" class="btn">FIRE</button>
+  <div id="toast">PAUSE</div>
+  <section id="mainScreen" class="screen on"><div id="menuBox">
+    <h1 id="title">RETRO<br/>CANYON<br/>RACER</h1>
+    <button class="menuBtn" id="startBtn">게임 시작</button>
+    <button class="menuBtn" id="howBtn">조작법</button>
+    <button class="menuBtn" id="mainMusicBtn">음악 ON / OFF</button>
+    <button class="menuBtn danger" id="quitBtn">종료 안내</button>
+    <div class="small" id="info">9:16 세로형 자동차 레이싱 슈팅 게임<br/>시작 · 일시정지 · 메인 메뉴 · 음악 · 레벨 난이도 적용</div>
+  </div></section>
+  <section id="pauseScreen" class="screen"><div id="menuBox">
+    <h1>PAUSED</h1>
+    <button class="menuBtn" id="resumeBtn">계속하기</button>
+    <button class="menuBtn" id="restartBtn">처음부터 다시</button>
+    <button class="menuBtn" id="pauseMusicBtn">음악 ON / OFF</button>
+    <button class="menuBtn danger" id="pauseMainBtn">메인으로</button>
+    <div class="small">배경 스크롤, 탄환, 적 이동, 음악이 함께 멈춥니다.</div>
+  </div></section>
+  <section id="exitScreen" class="screen"><div id="menuBox">
+    <h1>종료 안내</h1>
+    <div class="small" id="exitText">웹 게임은 보안상 HTML이 직접 브라우저를 종료할 수 없습니다.<br/>뒤로가기, 탭 닫기, 홈 버튼으로 종료하세요.</div>
+    <button class="menuBtn" id="exitBackBtn">메인으로</button>
+  </div></section>
+  <div id="testLog"></div>
+</div></div>
+<script>
+(()=>{
+'use strict';
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const W=canvas.width,H=canvas.height;
+const $=id=>document.getElementById(id);
+const mainScreen=$('mainScreen'),pauseScreen=$('pauseScreen'),exitScreen=$('exitScreen'),toast=$('toast'),info=$('info'),title=$('title');
+const startBtn=$('startBtn'),musicBtn=$('musicBtn'),mainMusicBtn=$('mainMusicBtn'),pauseMusicBtn=$('pauseMusicBtn');
+let state='menu',last=0,frame=0,score=0,level=1,levelTimer=0,hi=safeGetHi();
+let keys={left:false,right:false,fire:false};
+let bullets=[],enemyBullets=[],enemies=[],particles=[],rocks=[];
+let roadOffset=0,spawnTick=0,scrollSpeed=5.4,baseSpeed=5.4;
+let musicEnabled=true,audioCtx=null,musicTimer=null,musicStep=0;
+const player={x:270,y:780,w:58,h:92,hp:12,maxHp:12,fireCd:0,inv:0};
+function safeGetHi(){try{return Number(localStorage.getItem('retroCanyonHi')||0)}catch(e){return 0}}
+function safeSetHi(v){try{localStorage.setItem('retroCanyonHi',String(v))}catch(e){}}
+function setButtonsVisible(on){['left','right','fire','pauseBtn','musicBtn','mainBtn'].forEach(id=>$(id).style.display=on?'block':'none')}
+function showScreen(name){mainScreen.classList.remove('on');pauseScreen.classList.remove('on');exitScreen.classList.remove('on'); if(name==='main')mainScreen.classList.add('on'); if(name==='pause')pauseScreen.classList.add('on'); if(name==='exit')exitScreen.classList.add('on'); setButtonsVisible(name==='game'||name==='pause');}
+function ensureAudio(){try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==='suspended')audioCtx.resume()}catch(e){}}
+function tone(freq=220,dur=.06,type='square',gain=.025,delay=0){try{if(!audioCtx)return; const t=audioCtx.currentTime+delay,o=audioCtx.createOscillator(),g=audioCtx.createGain(); o.type=type;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+dur+.03)}catch(e){}}
+function musicTick(){if(!musicEnabled||state!=='play'||!audioCtx)return; const seq=[110,130.81,146.83,164.81,196,164.81,146.83,130.81]; const f=seq[musicStep%seq.length]*(level>=4?1.25:1); tone(f,.13,'square',.018); if(musicStep%4===2)tone(f*2,.08,'triangle',.012,.04); if(musicStep%8===0)tone(55,.04,'sawtooth',.012,.02); musicStep++;}
+function startMusic(){if(!musicEnabled||state!=='play')return; ensureAudio(); stopMusic(false); musicTick(); musicTimer=setInterval(musicTick,230)}
+function stopMusic(setOff=true){if(musicTimer){clearInterval(musicTimer);musicTimer=null} if(setOff)musicEnabled=false; updateMusicLabels()}
+function pauseMusicOnly(){if(musicTimer){clearInterval(musicTimer);musicTimer=null} updateMusicLabels()}
+function toggleMusic(){musicEnabled=!musicEnabled; updateMusicLabels(); if(musicEnabled&&state==='play')startMusic(); else pauseMusicOnly();}
+function updateMusicLabels(){const t=musicEnabled?'음악 ON':'음악 OFF'; musicBtn.textContent=t; mainMusicBtn.textContent=t+' / OFF'; pauseMusicBtn.textContent=t+' / OFF'}
+function reset(){frame=0;score=0;level=1;levelTimer=0;spawnTick=0;roadOffset=0;baseSpeed=5.4;scrollSpeed=baseSpeed;bullets=[];enemyBullets=[];enemies=[];particles=[];rocks=[];keys={left:false,right:false,fire:false};player.x=270;player.y=780;player.hp=12;player.fireCd=0;player.inv=0;for(let i=0;i<90;i++)rocks.push({x:Math.random()*W,y:Math.random()*H,s:1+Math.random()*5,t:Math.random()});for(let i=0;i<4;i++)spawnEnemy(-i*145-60)}
+function startGame(){ensureAudio();reset();state='play';title.innerHTML='RETRO<br/>CANYON<br/>RACER';startBtn.textContent='게임 시작';info.innerHTML='9:16 세로형 자동차 레이싱 슈팅 게임<br/>시작 · 일시정지 · 메인 메뉴 · 음악 · 레벨 난이도 적용';showScreen('game');toast.style.display='none'; if(musicEnabled)startMusic(); tone(330,.08)}
+function pauseGame(){if(state!=='play')return; state='pause'; showScreen('pause'); toast.style.display='block'; pauseMusicOnly(); tone(150,.08)}
+function resumeGame(){if(state!=='pause')return; state='play'; showScreen('game'); toast.style.display='none'; last=performance.now(); if(musicEnabled)startMusic(); tone(300,.08)}
+function goMain(){state='menu'; pauseMusicOnly(); showScreen('main');toast.style.display='none';title.innerHTML='RETRO<br/>CANYON<br/>RACER';startBtn.textContent='게임 시작';info.innerHTML='메인 메뉴로 돌아왔습니다.<br/>게임 시작을 누르면 새로 시작합니다.';}
+function showExit(){state='exit'; pauseMusicOnly(); showScreen('exit'); toast.style.display='none'}
+startBtn.onclick=startGame;$('resumeBtn').onclick=resumeGame;$('restartBtn').onclick=startGame;$('pauseMainBtn').onclick=goMain;$('exitBackBtn').onclick=goMain;$('mainBtn').onclick=goMain;$('pauseBtn').onclick=()=>{if(state==='play')pauseGame();else if(state==='pause')resumeGame()};
+$('howBtn').onclick=()=>{info.innerHTML='조작법<br/>◀ ▶ : 좌우 이동<br/>FIRE : 기관총 발사<br/>Ⅱ : 일시정지 / 재개<br/>메인 : 메인 메뉴로 이동<br/>음악 : BGM ON/OFF<br/><br/>레벨이 오를수록 적 수, 탄속, 체력, 스크롤이 점점 증가합니다.'; tone(440,.05)};
+$('quitBtn').onclick=showExit;musicBtn.onclick=toggleMusic;mainMusicBtn.onclick=toggleMusic;pauseMusicBtn.onclick=toggleMusic;
+function bindBtn(id,prop){const el=$(id); const on=e=>{e.preventDefault();keys[prop]=true;if(prop==='fire'&&state==='play')tone(520,.025,'square',.01)}; const off=e=>{e.preventDefault();keys[prop]=false}; ['pointerdown','touchstart','mousedown'].forEach(v=>el.addEventListener(v,on,{passive:false})); ['pointerup','pointercancel','touchend','touchcancel','mouseup','mouseleave'].forEach(v=>el.addEventListener(v,off,{passive:false}))}
+bindBtn('left','left');bindBtn('right','right');bindBtn('fire','fire');
+window.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.left=true;if(e.key==='ArrowRight'||e.key==='d')keys.right=true;if(e.key===' '||e.key==='ArrowUp')keys.fire=true;if(e.key==='Escape'){if(state==='play')pauseGame();else if(state==='pause')resumeGame()}});
+window.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.left=false;if(e.key==='ArrowRight'||e.key==='d')keys.right=false;if(e.key===' '||e.key==='ArrowUp')keys.fire=false});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pauseGame()});
+window.addEventListener('blur',()=>{if(state==='play')pauseGame()});
+function roadLeft(y){return 88+Math.sin((y+roadOffset)*.006)*26+Math.sin((y+roadOffset)*.017)*10}
+function roadRight(y){return W-78+Math.sin((y+roadOffset)*.005+1.4)*22}
+function text(t,x,y,s=20,c='#fff',a='left'){ctx.save();ctx.font=`bold ${s}px monospace`;ctx.textAlign=a;ctx.textBaseline='top';ctx.fillStyle='rgba(0,0,0,.78)';ctx.fillText(t,x+3,y+3);ctx.fillStyle=c;ctx.fillText(t,x,y);ctx.restore()}
+function drawRoad(){ctx.fillStyle='#1b1009';ctx.fillRect(0,0,W,H);ctx.beginPath();ctx.moveTo(roadLeft(-40),-40);for(let y=-40;y<=H+40;y+=30)ctx.lineTo(roadLeft(y),y);ctx.lineTo(roadRight(H+40),H+40);for(let y=H+40;y>=-40;y-=30)ctx.lineTo(roadRight(y),y);ctx.closePath();ctx.fillStyle='#6f5d42';ctx.fill();for(let y=-40;y<H+60;y+=34){const yy=y+(roadOffset%34),l=roadLeft(yy),r=roadRight(yy);ctx.fillStyle='rgba(255,222,138,.09)';ctx.fillRect((l+r)/2-2,yy,4,18);ctx.fillStyle='rgba(40,25,14,.25)';ctx.fillRect(l+20+Math.sin(yy*.03)*40,yy,3,22);ctx.fillRect(r-35+Math.sin(yy*.02)*20,yy,3,18)}for(let y=-60;y<H+80;y+=40){const yy=y+(roadOffset%40),l=roadLeft(yy),r=roadRight(yy);ctx.fillStyle='#9d4e1f';ctx.fillRect(0,yy,l-10,44);ctx.fillStyle='#be6a2b';ctx.fillRect(0,yy+5,l-35,24);ctx.fillStyle='#5e2a16';ctx.fillRect(l-20,yy,22,44);ctx.fillStyle='#a95624';ctx.fillRect(r+8,yy,W-r,44);ctx.fillStyle='#d1843c';ctx.fillRect(r+28,yy+6,W-r,24);ctx.fillStyle='#5e2a16';ctx.fillRect(r,yy,18,44)}for(const rock of rocks){const l=roadLeft(rock.y),r=roadRight(rock.y);if(rock.x>l&&rock.x<r){ctx.fillStyle=rock.t>.55?'#8d7657':'#493929';ctx.beginPath();ctx.arc(rock.x,rock.y,rock.s,0,Math.PI*2);ctx.fill()}else if(rock.s>3.6){ctx.fillStyle='#315820';ctx.fillRect(rock.x,rock.y,5,15);ctx.fillRect(rock.x-5,rock.y+6,15,4)}}}
+function car(x,y,w,h,color,stripe='#fff',enemy=false){ctx.save();ctx.translate(x,y);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(-w/2+8,h/2-10,w-16,14);ctx.fillStyle='#151515';ctx.fillRect(-w/2-11,-h/4,12,h/2);ctx.fillRect(w/2-1,-h/4,12,h/2);ctx.fillStyle=color;ctx.fillRect(-w/2,-h/2+12,w,h-24);ctx.fillRect(-w/2+8,-h/2,w-16,18);ctx.fillRect(-w/2+8,h/2-28,w-16,24);ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(-w/2+5,-h/2+14,8,h-28);ctx.fillStyle=stripe;ctx.fillRect(-5,-h/2+4,10,h-8);ctx.fillStyle='#10151b';ctx.fillRect(-w/2+13,-h/2+22,w-26,18);ctx.fillRect(-w/2+12,h/2-40,w-24,16);ctx.fillStyle='#89e6ff';ctx.fillRect(-w/2-14,-h/3,6,18);ctx.fillRect(w/2+8,-h/3,6,18);ctx.fillStyle=enemy?'#ffb000':'#ff4b1a';ctx.fillRect(-w/2+8,h/2-9,10,6);ctx.fillRect(w/2-18,h/2-9,10,6);ctx.fillStyle='#ff5c00';ctx.fillRect(-w/2+(enemy?8:13),h/2,8,enemy?22:24);ctx.fillRect(w/2-(enemy?16:22),h/2,8,enemy?22:24);ctx.restore()}
+function spawnEnemy(y=-80){const lane=120+Math.random()*(W-240),colors=['#c7291c','#7e31d2','#85a51d','#c28b1e','#1680a7'];enemies.push({x:lane,y,w:54+Math.random()*8,h:82,hp:1+level+Math.floor(Math.random()*2),color:colors[Math.floor(Math.random()*colors.length)],vx:(Math.random()-.5)*(1.0+level*.25),cd:42+Math.random()*55,score:500+level*80})}
+function boom(x,y,n=16){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*7,vy:(Math.random()-.5)*7-1,life:22+Math.random()*22,s:2+Math.random()*5,c:Math.random()>.45?'#ffdf3b':'#ff4b00'});tone(90,.09,'sawtooth',.035)}
+function hit(a,b){return Math.abs(a.x-b.x)<(a.w+b.w)/2&&Math.abs(a.y-b.y)<(a.h+b.h)/2}
+function update(dt){if(state!=='play')return; frame++; levelTimer+=dt; level=Math.min(10,1+Math.floor(levelTimer/18)+Math.floor(score/3500)); baseSpeed=5.1+level*.35; scrollSpeed=baseSpeed; roadOffset+=scrollSpeed*dt*60; spawnTick+=dt*60; const spawnLimit=Math.max(18,58-level*3); if(spawnTick>spawnLimit){spawnTick=0;spawnEnemy()} const move=6.2;if(keys.left)player.x-=move;if(keys.right)player.x+=move;player.x=Math.max(roadLeft(player.y)+45,Math.min(roadRight(player.y)-45,player.x)); if(player.fireCd>0)player.fireCd-=dt*60;if(player.inv>0)player.inv-=dt*60;if(keys.fire&&player.fireCd<=0){bullets.push({x:player.x-14,y:player.y-46,w:8,h:18,vy:-13.4});bullets.push({x:player.x+14,y:player.y-46,w:8,h:18,vy:-13.4});player.fireCd=Math.max(4,9-level*.35);if(frame%4===0)tone(680,.025,'square',.012)}for(const b of bullets)b.y+=b.vy*dt*60;bullets=bullets.filter(b=>b.y>-30);for(const e of enemies){e.y+=(2.5+level*.18)*dt*60;e.x+=(e.vx+Math.sin((frame+e.y)*.025)*.6)*dt*60;const l=roadLeft(e.y),r=roadRight(e.y);if(e.x<l+38||e.x>r-38)e.vx*=-1;e.cd-=dt*60;if(e.cd<0){enemyBullets.push({x:e.x-12,y:e.y+44,w:7,h:18,vy:6.7+level*.35});enemyBullets.push({x:e.x+12,y:e.y+44,w:7,h:18,vy:6.7+level*.35});e.cd=Math.max(18,58-level*3)+Math.random()*35}}enemies=enemies.filter(e=>e.y<H+110&&e.hp>0);for(const eb of enemyBullets)eb.y+=eb.vy*dt*60;enemyBullets=enemyBullets.filter(b=>b.y<H+30);for(const b of bullets){for(const e of enemies){if(hit({x:b.x,y:b.y,w:b.w,h:b.h},e)){b.y=-999;e.hp--;score+=60;particles.push({x:b.x,y:b.y,vx:0,vy:0,life:10,s:8,c:'#fff064'});if(e.hp<=0){score+=e.score;boom(e.x,e.y,22)}}}}if(player.inv<=0){for(const eb of enemyBullets){if(hit({x:eb.x,y:eb.y,w:eb.w,h:eb.h},player)){eb.y=999;player.hp--;player.inv=30;boom(player.x,player.y,8)}}for(const e of enemies){if(hit(e,player)){e.hp=0;player.hp-=2;player.inv=45;boom(player.x,player.y,20)}}}for(const p of particles){p.x+=p.vx*dt*60;p.y+=p.vy*dt*60;p.life-=dt*60;p.vx*=.94;p.vy*=.94}particles=particles.filter(p=>p.life>0);for(const rock of rocks){rock.y+=(scrollSpeed+rock.s*.08)*dt*60;if(rock.y>H+15){rock.y=-15;rock.x=Math.random()*W;rock.s=1+Math.random()*5}}if(score>hi){hi=score;safeSetHi(hi)}if(player.hp<=0){state='gameover';pauseMusicOnly();showScreen('main');title.innerHTML='GAME<br/>OVER';startBtn.textContent='다시 시작';info.innerHTML=`SCORE ${String(score).padStart(7,'0')} · LEVEL ${level}<br/>다시 시작하려면 버튼을 누르세요.`;tone(70,.25,'sawtooth',.035)}}
+function draw(){ctx.clearRect(0,0,W,H);drawRoad();for(const b of bullets){ctx.fillStyle='#fff4a0';ctx.fillRect(b.x-3,b.y-8,6,18);ctx.fillStyle='#ff5b00';ctx.fillRect(b.x-5,b.y+4,10,9)}for(const eb of enemyBullets){ctx.fillStyle='#ffec6b';ctx.fillRect(eb.x-3,eb.y-3,6,14);ctx.fillStyle='#f14b00';ctx.fillRect(eb.x-4,eb.y+9,8,9)}for(const e of enemies)car(e.x,e.y,e.w,e.h,e.color,'#f7f7f7',true);if(player.inv%6<3)car(player.x,player.y,player.w,player.h,'#1267d8','#ffffff',false);for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/35);ctx.fillStyle=p.c;ctx.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s);ctx.globalAlpha=1}ctx.fillStyle='rgba(0,0,0,.52)';ctx.fillRect(14,60,152,82);text('SCORE',24,66,19,'#74d7ff');text(String(score).padStart(7,'0'),24,92,28,'#fff');ctx.fillStyle='rgba(0,0,0,.52)';ctx.fillRect(14,152,152,70);text('HI-SCORE',24,157,18,'#ffea54');text(String(hi).padStart(7,'0'),24,181,25,'#ffea54');ctx.fillStyle='rgba(0,0,0,.52)';ctx.fillRect(332,60,192,96);text('HP',342,68,19,'#91d6ff');for(let i=0;i<player.maxHp;i++){ctx.fillStyle=i<player.hp?'#45ff29':'#24421d';ctx.fillRect(382+i*11,70,9,29)}text('WEAPON Lv.'+Math.min(9,2+level),342,108,18,'#74d7ff');text('LEVEL '+level,342,132,18,level<4?'#ffea54':level<7?'#ff9d42':'#ff4d36');ctx.fillStyle='rgba(0,0,0,.52)';ctx.fillRect(15,835,126,99);text('SPEED',26,843,18,'#74d7ff');text(String(Math.round(300+level*18)),26,870,34,'#ffea54');text('KM/H',74,907,17,'#fff');text('STAGE '+level+'-'+Math.min(9,Math.floor(levelTimer/6)%10),26,928,17,'#74d7ff');ctx.fillStyle='rgba(0,0,0,.52)';ctx.fillRect(405,870,118,62);text('CREDITS',415,878,17,'#74d7ff');text('03',455,903,31,'#ffea54');if(state==='pause'){ctx.fillStyle='rgba(0,0,0,.48)';ctx.fillRect(0,0,W,H);text('PAUSE',W/2,420,50,'#ffea54','center')}}
+function loop(t){const dt=Math.min(.04,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}
+setButtonsVisible(false);updateMusicLabels();showScreen('main');loop(0);
+window.__retroCanyonDebug=()=>({state,frame,score,level,hp:player.hp,enemies:enemies.length,bullets:bullets.length,roadOffset,scrollSpeed,musicEnabled,musicTimer:!!musicTimer,keys:{...keys}});
+window.__retroCanyonTest={start:startGame,pause:pauseGame,resume:resumeGame,main:goMain,exit:showExit,toggleMusic,leftDown:()=>keys.left=true,leftUp:()=>keys.left=false,rightDown:()=>keys.right=true,rightUp:()=>keys.right=false,fireDown:()=>keys.fire=true,fireUp:()=>keys.fire=false};
+})();
+</script>
+</body>
+</html>
